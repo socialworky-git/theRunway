@@ -1,0 +1,818 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=Archivo+Narrow:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0B0E14;
+    --surface: #141A23;
+    --surface-2: #1B232F;
+    --line: #26313F;
+    --line-soft: #1E2733;
+    --text: #E7EEF7;
+    --muted: #8598AE;
+    --dim: #5C6C80;
+    --hot: #FF3D7F;
+    --cool: #35E0D0;
+    --warn: #FFB627;
+    --good: #5BD98A;
+    --radius: 10px;
+    --display: 'Archivo Narrow', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --body: 'Inter', system-ui, -apple-system, sans-serif;
+    --data: 'Archivo', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  .app {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 0 0 96px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+
+  /* ---------- masthead ---------- */
+  .masthead {
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #101722 0%, var(--bg) 100%);
+    padding: 26px 0 20px;
+  }
+  .masthead-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 38px;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-transform: uppercase;
+  }
+  h1 span { color: var(--hot); }
+  .tagline { color: var(--dim); font-size: 12.5px; margin-top: 2px; }
+
+  .ledger { display: flex; gap: 26px; }
+  .ledger-item { text-align: right; }
+  .ledger-num {
+    font-family: var(--data);
+    font-weight: 800;
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .ledger-label {
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--dim); margin-top: 3px;
+  }
+
+  /* ---------- controls ---------- */
+  .controls {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 16px 0 6px;
+  }
+  .tabs { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
+  .tab {
+    font-family: var(--body); font-size: 12px; font-weight: 600;
+    color: var(--muted); background: none; border: 0; cursor: pointer;
+    padding: 6px 13px; border-radius: 6px; letter-spacing: 0.02em;
+  }
+  .tab[aria-selected="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .tab:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--cool); outline-offset: 2px;
+  }
+
+  .search {
+    flex: 1; min-width: 160px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--text); padding: 8px 12px; font-family: var(--body); font-size: 13px;
+  }
+  .search::placeholder { color: var(--dim); }
+
+  .btn {
+    font-family: var(--body); font-size: 12.5px; font-weight: 600;
+    border-radius: 8px; padding: 8px 14px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn-primary { background: var(--hot); border-color: var(--hot); color: #14060C; }
+  .btn-primary:hover { background: #FF5C92; border-color: #FF5C92; }
+  .btn-ghost { background: none; border-color: transparent; color: var(--muted); padding: 6px 8px; }
+  .btn-ghost:hover { color: var(--text); background: var(--surface-2); }
+
+  .vendor-filters { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 0 0; }
+  .chip {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+    border-radius: 999px; padding: 4px 11px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip[aria-pressed="true"] { color: var(--text); border-color: var(--dim); background: var(--surface); }
+  .dot { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+
+  /* ---------- month bands ---------- */
+  .band { margin-top: 30px; }
+  .band-head {
+    display: flex; align-items: baseline; gap: 12px;
+    border-bottom: 1px solid var(--line); padding-bottom: 7px; margin-bottom: 2px;
+  }
+  .band-title {
+    font-family: var(--display); font-weight: 700; text-transform: uppercase;
+    font-size: 15px; letter-spacing: 0.09em;
+  }
+  .band-meta {
+    font-family: var(--data); font-size: 11.5px; color: var(--dim);
+    font-variant-numeric: tabular-nums; margin-left: auto;
+  }
+  .band.is-now .band-title { color: var(--warn); }
+  .band.is-late .band-title { color: var(--hot); }
+
+  /* ---------- item rows ---------- */
+  .row {
+    display: grid;
+    grid-template-columns: 4px 58px 1fr auto;
+    gap: 0 14px;
+    align-items: center;
+    border-bottom: 1px solid var(--line-soft);
+    padding: 11px 0;
+    cursor: pointer;
+  }
+  .row:hover { background: #10161F; }
+  .spine { width: 4px; height: 34px; border-radius: 2px; }
+  .datecell { text-align: center; }
+  .dateday {
+    font-family: var(--data); font-weight: 800; font-size: 21px;
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .datedow { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); margin-top: 3px; }
+  .datetbd { font-family: var(--display); font-weight: 700; font-size: 13px; color: var(--dim); letter-spacing: 0.06em; }
+
+  .title { font-weight: 500; font-size: 14px; }
+  .row.done .title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--dim); }
+  .sub { font-size: 11.5px; color: var(--dim); margin-top: 3px; display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+  .vendor-tag { font-weight: 600; letter-spacing: 0.02em; }
+
+  .right { display: flex; align-items: center; gap: 12px; }
+  .price {
+    font-family: var(--data); font-weight: 600; font-size: 13.5px;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .cur { color: var(--dim); font-size: 10px; margin-left: 2px; }
+  .pill {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 4px; white-space: nowrap;
+  }
+  .pill.ordered { background: #1E2A3A; color: #8FB4DC; }
+  .pill.shipped { background: #12312C; color: var(--cool); }
+  .pill.received { background: #17301F; color: var(--good); }
+  .pill.cancelled { background: #2A1B22; color: #C4798F; }
+  .pill.late { background: #35131F; color: var(--hot); }
+
+  /* ---------- inline row actions ---------- */
+  .rowbtn {
+    width: 28px; height: 28px; flex: 0 0 28px;
+    border-radius: 50%; cursor: pointer;
+    border: 1px solid var(--line); background: transparent; color: var(--dim);
+    font-size: 13px; line-height: 1; display: inline-flex;
+    align-items: center; justify-content: center;
+  }
+  .rowbtn:hover { border-color: var(--good); color: var(--good); background: #17301F; }
+  .rowbtn.restore:hover { border-color: var(--cool); color: var(--cool); background: #12312C; }
+  .rowbtn.remove:hover { border-color: var(--hot); color: var(--hot); background: #35131F; }
+
+  .toast-undo {
+    background: none; border: 0; color: var(--cool); cursor: pointer;
+    font-family: var(--body); font-size: 12.5px; font-weight: 600;
+    margin-left: 12px; padding: 0;
+  }
+  .band-clear {
+    background: none; border: 0; color: var(--dim); cursor: pointer;
+    font-family: var(--body); font-size: 11.5px; margin-left: 14px; padding: 0;
+  }
+  .band-clear:hover { color: var(--hot); }
+
+  /* ---------- wishlist ---------- */
+  .wish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 22px; }
+  .wish-card {
+    background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--cool);
+    border-radius: var(--radius); padding: 13px 14px; cursor: pointer;
+  }
+  .wish-card:hover { background: var(--surface-2); }
+  .wish-title { font-weight: 500; font-size: 13.5px; }
+  .wish-meta { font-size: 11.5px; color: var(--dim); margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; }
+
+  /* ---------- empty ---------- */
+  .empty {
+    border: 1px dashed var(--line); border-radius: var(--radius);
+    padding: 34px 24px; text-align: center; color: var(--muted); margin-top: 26px;
+  }
+  .empty strong { display: block; font-family: var(--display); font-size: 16px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--text); margin-bottom: 5px; }
+
+  /* ---------- drawer ---------- */
+  .scrim {
+    position: fixed; inset: 0; background: rgba(5, 8, 12, 0.72);
+    display: flex; justify-content: flex-end; z-index: 40;
+  }
+  .drawer {
+    background: var(--surface); border-left: 1px solid var(--line);
+    width: min(440px, 100%); height: 100%; overflow-y: auto; padding: 22px 22px 40px;
+  }
+  .drawer h2 {
+    font-family: var(--display); text-transform: uppercase; letter-spacing: 0.06em;
+    font-size: 17px; margin: 0 0 18px;
+  }
+  .field { margin-bottom: 13px; }
+  .field label {
+    display: block; font-size: 10.5px; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--dim); margin-bottom: 5px; font-weight: 600;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 7px;
+    color: var(--text); padding: 9px 11px; font-family: var(--body); font-size: 13px;
+  }
+  .field textarea { resize: vertical; min-height: 58px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .drawer-actions { display: flex; gap: 8px; margin-top: 20px; align-items: center; }
+  .drawer-actions .btn-primary { flex: 1; }
+  .danger { color: #C4798F; }
+
+  .footer-note { color: var(--dim); font-size: 11.5px; margin-top: 34px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .footer-note button { font-size: 11.5px; }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
+    padding: 9px 16px; border-radius: 999px; font-size: 12.5px; z-index: 60;
+  }
+
+  .fab {
+    position: fixed; right: 22px; bottom: 22px; z-index: 30;
+    background: var(--hot); color: #14060C; border: 0; border-radius: 999px;
+    font-family: var(--body); font-weight: 600; font-size: 13.5px;
+    padding: 13px 20px; cursor: pointer; box-shadow: 0 6px 24px rgba(255, 61, 127, 0.28);
+  }
+
+  @media (max-width: 560px) {
+    h1 { font-size: 29px; }
+    .row { grid-template-columns: 4px 46px 1fr; }
+    .right { grid-column: 3; justify-content: flex-start; margin-top: 6px; }
+    .ledger { gap: 18px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .row, .wish-card, .btn { transition: background 120ms ease; }
+  }
+</style>
+
+<div class="app">
+  <div class="masthead">
+    <div class="wrap masthead-row">
+      <div>
+        <h1>The <span>Runway</span></h1>
+        <div class="tagline">What's ordered, what's coming, and what it costs.</div>
+      </div>
+      <div class="ledger" id="ledger"></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="controls">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-view="runway" aria-selected="true">Runway</button>
+        <button class="tab" role="tab" data-view="wishlist" aria-selected="false">Wishlist</button>
+        <button class="tab" role="tab" data-view="archive" aria-selected="false">Received</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search titles, vendors, order numbers">
+    </div>
+    <div class="vendor-filters" id="vendorFilters"></div>
+
+    <div id="content"></div>
+
+    <div class="footer-note">
+      <span id="countNote"></span>
+      <span id="storageNote">Checking storage</span>
+      <button class="btn btn-ghost" id="exportBtn">Export backup</button>
+      <button class="btn btn-ghost" id="importBtn">Restore backup</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none">
+    </div>
+  </div>
+
+  <button class="fab" id="addBtn">+ Add item</button>
+  <div id="drawerHost"></div>
+  <div id="toastHost"></div>
+</div>
+
+<script>
+(function () {
+  const KEY = 'runway:items';
+  const VENDOR_COLORS = {
+    'Nintendo': '#E4222E',
+    'iam8bit': '#FF3D7F',
+    'Best Buy': '#FFD400',
+    'Target': '#FF6B4A',
+    'VGP': '#6FA8FF',
+    'Amazon': '#FF9A2E',
+    'Limited Run': '#9B7BFF',
+    'Play-Asia': '#35E0D0'
+  };
+  const FALLBACK = ['#8FB4DC', '#5BD98A', '#C4A6FF', '#FFB627', '#68D8E8', '#E88FB4'];
+
+  let items = [];
+  let view = 'runway';
+  let query = '';
+  let vendorFilter = null;
+  let editing = null;
+
+  // ---------- seed ----------
+  function seed() {
+    const mk = (o) => Object.assign({
+      id: 'i' + Math.random().toString(36).slice(2, 9),
+      title: '', vendor: '', type: 'preorder', price: null, currency: 'USD',
+      date: '', dateNote: '', orderNo: '', status: 'ordered', link: '', notes: ''
+    }, o);
+    return [
+      mk({ title: 'Lies of P: Complete Edition (iam8bit Switch 2 Exclusive)', vendor: 'iam8bit', price: 69.99, orderNo: '#629859', dateNote: 'Preparing to ship' }),
+      mk({ title: 'Blue Prince Showroom Bundle (iam8bit Switch 2 Exclusive)', vendor: 'iam8bit', price: 174.99, orderNo: '#629859', dateNote: 'Preparing to ship' }),
+      mk({ title: 'Zelda amiibo', vendor: 'Best Buy', price: 37.97, date: '2026-09-17', dateNote: 'Ships by Sep 17', orderNo: 'BBY01-807197615590', notes: 'Confirm exact amiibo name.' }),
+      mk({ title: "Fire Emblem: Fortune's Weave Dagdan Collection", vendor: 'Target', price: 119.99, date: '2026-09-18', dateNote: 'Arrives Sep 18-23' }),
+      mk({ title: 'Sonic Racing: CrossWorlds Launch Edition (Switch 2)', vendor: 'VGP', price: 99.99, currency: 'CAD', orderNo: 'VGP1013125' }),
+      mk({ title: 'R-Type Dimensions III Special Edition [EU Import] (Switch 2)', vendor: 'VGP', price: 104.99, currency: 'CAD', orderNo: 'VGP1013125' }),
+      mk({ title: 'MARVEL Cosmic Invasion (Switch 2)', vendor: 'VGP', price: 64.99, currency: 'CAD', orderNo: 'VGP1013125' }),
+      mk({ title: 'The Disney Afternoon Collection (Switch 2)', vendor: 'VGP', price: 54.99, currency: 'CAD', orderNo: 'VGP1013125' }),
+      mk({ title: 'amiibo - Frye (Splatoon)', vendor: 'Nintendo', price: 24.99, orderNo: '#10000440661', status: 'shipped', dateNote: 'UPS 1Z98476E0299831718' }),
+      mk({ title: 'amiibo - Shiver (Splatoon)', vendor: 'Nintendo', price: 24.99, orderNo: '#10000440661', status: 'shipped', dateNote: 'UPS 1Z98476E0299831718' }),
+      mk({ title: 'amiibo - Big Man (Splatoon)', vendor: 'Nintendo', price: 24.99, orderNo: '#10000440661', status: 'shipped', dateNote: 'UPS 1Z98476E0299831718' }),
+      mk({ title: 'Orbitals', vendor: 'Nintendo', price: 49.99, date: '2026-09-03', orderNo: '#10000440661', dateNote: 'Ships separately' }),
+      mk({ title: 'Star Fox Fox McCloud 10" Plush', vendor: 'Nintendo', price: 19.99, date: '2026-10-30', orderNo: '#10000440661', dateNote: 'Ships separately' }),
+      mk({ title: 'Star Fox Falco Lombardi 10" Plush', vendor: 'Nintendo', price: 19.99, date: '2026-10-30', orderNo: '#10000440661', dateNote: 'Ships separately' }),
+      mk({ title: 'Star Fox Peppy Hare 11" Plush', vendor: 'Nintendo', price: 19.99, date: '2026-10-30', orderNo: '#10000440661', dateNote: 'Ships separately' }),
+      mk({ title: 'Star Fox Slippy Toad 8" Plush', vendor: 'Nintendo', price: 19.99, date: '2026-10-30', orderNo: '#10000440661', dateNote: 'Ships separately' })
+    ];
+  }
+
+  // ---------- storage ----------
+  // Two possible homes for the data, depending on where this file is opened.
+  // Whichever one answers first wins; if neither does, the app says so out loud
+  // instead of quietly losing edits.
+  let backend = 'none';
+
+  const Store = {
+    async read() {
+      if (window.storage) {
+        try {
+          const res = await window.storage.get(KEY);
+          if (res && res.value) { backend = 'hosted'; return res.value; }
+          backend = 'hosted';
+          return null;
+        } catch (e) {
+          // A missing key throws here, which is not the same as a broken backend.
+          // Probe with a write before deciding.
+          try {
+            await window.storage.set(KEY + ':probe', '1');
+            backend = 'hosted';
+            return null;
+          } catch (_) { /* fall through to local */ }
+        }
+      }
+      try {
+        const raw = window.localStorage.getItem(KEY);
+        backend = 'local';
+        return raw;
+      } catch (_) {
+        backend = 'none';
+        return null;
+      }
+    },
+    async write(str) {
+      if (backend === 'hosted') { await window.storage.set(KEY, str); return; }
+      if (backend === 'local') { window.localStorage.setItem(KEY, str); return; }
+      throw new Error('no storage backend');
+    }
+  };
+
+  async function load() {
+    let raw = null;
+    try { raw = await Store.read(); } catch (_) {}
+
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        items = Array.isArray(parsed) ? parsed : (parsed.items || []);
+      } catch (_) {
+        // Do not overwrite unreadable data with seed data. Show it as empty
+        // so a backup can be restored over the top.
+        items = [];
+        toast('Saved data could not be read. Restore a backup if you have one.');
+      }
+    } else {
+      items = seed();
+      await save(true);
+    }
+    render();
+    renderStorageNote();
+  }
+
+  async function save(quiet) {
+    try {
+      await Store.write(JSON.stringify(items));
+      if (!quiet) markSaved();
+    } catch (e) {
+      backend = 'none';
+      renderStorageNote();
+      toast('This copy cannot save. Export a backup before you close it.');
+    }
+  }
+
+  let savedAt = null;
+  function markSaved() { savedAt = new Date(); renderStorageNote(); }
+
+  function renderStorageNote() {
+    const el = document.getElementById('storageNote');
+    if (!el) return;
+    if (backend === 'none') {
+      el.innerHTML = '<span style="color:var(--hot)">Not saving in this window. Export a backup before closing.</span>';
+    } else if (savedAt) {
+      el.textContent = 'Saved ' + savedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    } else {
+      el.textContent = 'Saving automatically';
+    }
+  }
+
+  // ---------- helpers ----------
+  const pad = (n) => String(n).padStart(2, '0');
+  function parseDate(s) {
+    if (!s) return null;
+    const p = s.split('-').map(Number);
+    if (p.length !== 3 || isNaN(p[0])) return null;
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+  function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function monthKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  function color(vendor) {
+    if (VENDOR_COLORS[vendor]) return VENDOR_COLORS[vendor];
+    let h = 0;
+    for (let i = 0; i < vendor.length; i++) h = (h * 31 + vendor.charCodeAt(i)) % 997;
+    return FALLBACK[h % FALLBACK.length];
+  }
+  function money(n, cur) {
+    if (n == null || n === '') return '';
+    return (cur === 'CAD' ? 'CA$' : '$') + Number(n).toFixed(2);
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function isOpen(it) { return it.type === 'preorder' && it.status !== 'received' && it.status !== 'cancelled'; }
+  function isLate(it) {
+    const d = parseDate(it.date);
+    return isOpen(it) && d && d < today();
+  }
+
+  function matches(it) {
+    if (vendorFilter && it.vendor !== vendorFilter) return false;
+    if (!query) return true;
+    const q = query.toLowerCase();
+    return [it.title, it.vendor, it.orderNo, it.notes].some((f) => (f || '').toLowerCase().includes(q));
+  }
+
+  // ---------- ledger ----------
+  function renderLedger() {
+    const open = items.filter(isOpen);
+    const totals = {};
+    open.forEach((i) => {
+      if (i.price) totals[i.currency] = (totals[i.currency] || 0) + Number(i.price);
+    });
+    const late = open.filter(isLate).length;
+    const soon = open.filter((i) => {
+      const d = parseDate(i.date);
+      if (!d) return false;
+      const diff = (d - today()) / 86400000;
+      return diff >= 0 && diff <= 30;
+    }).length;
+
+    const money$ = Object.keys(totals).map((c) => money(totals[c], c)).join(' + ') || '$0.00';
+    document.getElementById('ledger').innerHTML = `
+      <div class="ledger-item"><div class="ledger-num">${open.length}</div><div class="ledger-label">Open</div></div>
+      <div class="ledger-item"><div class="ledger-num" style="color:var(--warn)">${soon}</div><div class="ledger-label">Next 30 days</div></div>
+      <div class="ledger-item"><div class="ledger-num" style="color:${late ? 'var(--hot)' : 'var(--dim)'}">${late}</div><div class="ledger-label">Past due</div></div>
+      <div class="ledger-item"><div class="ledger-num" style="font-size:17px">${esc(money$)}</div><div class="ledger-label">Committed</div></div>`;
+  }
+
+  function renderVendorFilters() {
+    const vendors = [...new Set(items.map((i) => i.vendor).filter(Boolean))].sort();
+    document.getElementById('vendorFilters').innerHTML = vendors.map((v) => `
+      <button class="chip" data-vendor="${esc(v)}" aria-pressed="${vendorFilter === v}">
+        <span class="dot" style="background:${color(v)}"></span>${esc(v)}
+      </button>`).join('');
+  }
+
+  // ---------- rows ----------
+  function rowHTML(it) {
+    const d = parseDate(it.date);
+    const late = isLate(it);
+    const datecell = d
+      ? `<div class="dateday">${d.getDate()}</div><div class="datedow">${DOW[d.getDay()]}</div>`
+      : `<div class="datetbd">TBD</div>`;
+    const status = late ? 'late' : it.status;
+    const statusLabel = late ? 'Past due' : it.status;
+    const sub = [
+      it.vendor ? `<span class="vendor-tag" style="color:${color(it.vendor)}">${esc(it.vendor)}</span>` : '',
+      it.orderNo ? esc(it.orderNo) : '',
+      it.dateNote ? esc(it.dateNote) : ''
+    ].filter(Boolean).join('<span style="color:var(--line)">/</span>');
+    const done = it.status === 'received' || it.status === 'cancelled';
+    const actions = done
+      ? `<button class="rowbtn restore" data-action="restore" data-id="${it.id}" title="Put back on the runway" aria-label="Put ${esc(it.title)} back on the runway">&#8617;</button>
+         <button class="rowbtn remove" data-action="delete" data-id="${it.id}" title="Delete permanently" aria-label="Delete ${esc(it.title)}">&#10005;</button>`
+      : `<button class="rowbtn" data-action="receive" data-id="${it.id}" title="Mark received" aria-label="Mark ${esc(it.title)} received">&#10003;</button>`;
+    return `
+      <div class="row ${it.status === 'received' ? 'done' : ''}" data-id="${it.id}" tabindex="0" role="button">
+        <div class="spine" style="background:${color(it.vendor || '?')}"></div>
+        <div class="datecell">${datecell}</div>
+        <div>
+          <div class="title">${esc(it.title)}</div>
+          <div class="sub">${sub}</div>
+        </div>
+        <div class="right">
+          <span class="price">${money(it.price, it.currency)}<span class="cur">${it.currency === 'CAD' ? 'CAD' : ''}</span></span>
+          <span class="pill ${status}">${esc(statusLabel)}</span>
+          ${actions}
+        </div>
+      </div>`;
+  }
+
+  function renderRunway() {
+    const list = items.filter((i) => i.type === 'preorder' && i.status !== 'received' && i.status !== 'cancelled' && matches(i));
+    if (!list.length) return emptyState('Nothing on the runway', 'Add a preorder, or clear your filters to see what is already here.');
+
+    const dated = list.filter((i) => parseDate(i.date)).sort((a, b) => parseDate(a.date) - parseDate(b.date));
+    const undated = list.filter((i) => !parseDate(i.date)).sort((a, b) => (a.vendor || '').localeCompare(b.vendor || ''));
+
+    const groups = {};
+    dated.forEach((i) => {
+      const k = monthKey(parseDate(i.date));
+      (groups[k] = groups[k] || []).push(i);
+    });
+
+    const nowKey = monthKey(today());
+    let html = '';
+    Object.keys(groups).sort().forEach((k) => {
+      const [y, m] = k.split('-').map(Number);
+      const rows = groups[k];
+      const anyLate = rows.some(isLate);
+      const cls = anyLate ? 'is-late' : (k === nowKey ? 'is-now' : '');
+      const sums = {};
+      rows.forEach((i) => { if (i.price) sums[i.currency] = (sums[i.currency] || 0) + Number(i.price); });
+      const sumTxt = Object.keys(sums).map((c) => money(sums[c], c) + (c === 'CAD' ? ' CAD' : '')).join(' + ');
+      html += `<div class="band ${cls}">
+        <div class="band-head">
+          <div class="band-title">${MONTHS[m - 1]} ${y}</div>
+          <div class="band-meta">${rows.length} item${rows.length > 1 ? 's' : ''}${sumTxt ? ' &middot; ' + sumTxt : ''}</div>
+        </div>
+        ${rows.map(rowHTML).join('')}
+      </div>`;
+    });
+
+    if (undated.length) {
+      const sums = {};
+      undated.forEach((i) => { if (i.price) sums[i.currency] = (sums[i.currency] || 0) + Number(i.price); });
+      const sumTxt = Object.keys(sums).map((c) => money(sums[c], c) + (c === 'CAD' ? ' CAD' : '')).join(' + ');
+      html += `<div class="band">
+        <div class="band-head">
+          <div class="band-title" style="color:var(--dim)">No date yet</div>
+          <div class="band-meta">${undated.length} item${undated.length > 1 ? 's' : ''}${sumTxt ? ' &middot; ' + sumTxt : ''}</div>
+        </div>
+        ${undated.map(rowHTML).join('')}
+      </div>`;
+    }
+    return html;
+  }
+
+  function renderWishlist() {
+    const list = items.filter((i) => i.type === 'wishlist' && matches(i))
+      .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    if (!list.length) return emptyState('Wishlist is empty', 'Add anything you are watching but have not ordered. Switch it to a preorder when you pull the trigger.');
+    return `<div class="wish-grid">${list.map((it) => `
+      <div class="wish-card" data-id="${it.id}" tabindex="0" role="button" style="border-left-color:${color(it.vendor || '?')}">
+        <div class="wish-title">${esc(it.title)}</div>
+        <div class="wish-meta">
+          <span>${esc(it.vendor || 'No vendor yet')}</span>
+          <span class="price">${money(it.price, it.currency)}</span>
+        </div>
+        ${it.notes ? `<div class="wish-meta"><span>${esc(it.notes)}</span></div>` : ''}
+      </div>`).join('')}</div>`;
+  }
+
+  function renderArchive() {
+    const list = items.filter((i) => (i.status === 'received' || i.status === 'cancelled') && matches(i));
+    if (!list.length) return emptyState('Nothing received yet', 'Tick the check on any runway item once the box lands.');
+    return `<div class="band">
+      <div class="band-head">
+        <div class="band-title">Received</div>
+        <button class="band-clear" data-action="clear-all">Delete all received</button>
+        <div class="band-meta">${list.length} item${list.length > 1 ? 's' : ''}</div>
+      </div>
+      ${list.map(rowHTML).join('')}
+    </div>`;
+  }
+
+  function emptyState(title, body) {
+    return `<div class="empty"><strong>${esc(title)}</strong>${esc(body)}</div>`;
+  }
+
+  function render() {
+    renderLedger();
+    renderVendorFilters();
+    const el = document.getElementById('content');
+    el.innerHTML = view === 'runway' ? renderRunway() : view === 'wishlist' ? renderWishlist() : renderArchive();
+    document.getElementById('countNote').textContent = items.length + ' items tracked';
+    document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.view === view));
+  }
+
+  // ---------- drawer ----------
+  function openDrawer(id) {
+    const blank = { id: null, title: '', vendor: '', type: view === 'wishlist' ? 'wishlist' : 'preorder',
+      price: '', currency: 'USD', date: '', dateNote: '', orderNo: '', status: 'ordered', link: '', notes: '' };
+    editing = id ? Object.assign({}, items.find((i) => i.id === id)) : blank;
+    const it = editing;
+    document.getElementById('drawerHost').innerHTML = `
+      <div class="scrim" id="scrim">
+        <div class="drawer" role="dialog" aria-modal="true" aria-label="Item details">
+          <h2>${id ? 'Edit item' : 'Add item'}</h2>
+          <div class="field"><label for="f-title">Title</label><input id="f-title" value="${esc(it.title)}" placeholder="Game, amiibo, book, anything"></div>
+          <div class="field-row">
+            <div class="field"><label for="f-vendor">Vendor</label><input id="f-vendor" value="${esc(it.vendor)}" list="vendorList" placeholder="Nintendo"></div>
+            <div class="field"><label for="f-type">Kind</label><select id="f-type">
+              <option value="preorder"${it.type === 'preorder' ? ' selected' : ''}>Preorder</option>
+              <option value="wishlist"${it.type === 'wishlist' ? ' selected' : ''}>Wishlist</option>
+            </select></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="f-price">Price</label><input id="f-price" type="number" step="0.01" value="${it.price == null ? '' : it.price}" placeholder="0.00"></div>
+            <div class="field"><label for="f-currency">Currency</label><select id="f-currency">
+              <option value="USD"${it.currency === 'USD' ? ' selected' : ''}>USD</option>
+              <option value="CAD"${it.currency === 'CAD' ? ' selected' : ''}>CAD</option>
+            </select></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="f-date">Expected date</label><input id="f-date" type="date" value="${esc(it.date)}"></div>
+            <div class="field"><label for="f-status">Status</label><select id="f-status">
+              <option value="ordered"${it.status === 'ordered' ? ' selected' : ''}>Ordered</option>
+              <option value="shipped"${it.status === 'shipped' ? ' selected' : ''}>Shipped</option>
+              <option value="received"${it.status === 'received' ? ' selected' : ''}>Received</option>
+              <option value="cancelled"${it.status === 'cancelled' ? ' selected' : ''}>Cancelled</option>
+            </select></div>
+          </div>
+          <div class="field"><label for="f-datenote">Date note</label><input id="f-datenote" value="${esc(it.dateNote)}" placeholder="Arrives Sep 18-23, ships separately, tracking number"></div>
+          <div class="field"><label for="f-orderno">Order number</label><input id="f-orderno" value="${esc(it.orderNo)}" placeholder="#629859"></div>
+          <div class="field"><label for="f-link">Link</label><input id="f-link" value="${esc(it.link)}" placeholder="https://"></div>
+          <div class="field"><label for="f-notes">Notes</label><textarea id="f-notes" placeholder="Exclusive edition, gift for someone, price to beat">${esc(it.notes)}</textarea></div>
+          <div class="drawer-actions">
+            <button class="btn btn-primary" id="saveBtn">${id ? 'Save changes' : 'Add item'}</button>
+            <button class="btn" id="cancelBtn">Cancel</button>
+            ${id ? '<button class="btn btn-ghost danger" id="deleteBtn">Delete</button>' : ''}
+          </div>
+        </div>
+      </div>
+      <datalist id="vendorList">${[...new Set(items.map((i) => i.vendor).filter(Boolean))].map((v) => `<option value="${esc(v)}">`).join('')}</datalist>`;
+
+    document.getElementById('f-title').focus();
+    document.getElementById('saveBtn').onclick = commit;
+    document.getElementById('cancelBtn').onclick = closeDrawer;
+    const del = document.getElementById('deleteBtn');
+    if (del) del.onclick = () => {
+      if (confirm('Delete "' + editing.title + '"? This cannot be undone.')) {
+        items = items.filter((i) => i.id !== editing.id);
+        save(); closeDrawer(); render(); toast('Deleted');
+      }
+    };
+    document.getElementById('scrim').onclick = (e) => { if (e.target.id === 'scrim') closeDrawer(); };
+  }
+
+  function commit() {
+    const v = (id) => document.getElementById(id).value.trim();
+    const title = v('f-title');
+    if (!title) { toast('Give it a title first'); document.getElementById('f-title').focus(); return; }
+    const rec = {
+      id: editing.id || 'i' + Math.random().toString(36).slice(2, 9),
+      title,
+      vendor: v('f-vendor'),
+      type: v('f-type'),
+      price: v('f-price') === '' ? null : Number(v('f-price')),
+      currency: v('f-currency'),
+      date: v('f-date'),
+      dateNote: v('f-datenote'),
+      orderNo: v('f-orderno'),
+      status: v('f-status'),
+      link: v('f-link'),
+      notes: v('f-notes')
+    };
+    const idx = items.findIndex((i) => i.id === rec.id);
+    if (idx >= 0) items[idx] = rec; else items.push(rec);
+    save(); closeDrawer(); render();
+    toast(idx >= 0 ? 'Saved' : 'Added to ' + (rec.type === 'wishlist' ? 'wishlist' : 'runway'));
+  }
+
+  function handleAction(action, id) {
+    if (action === 'clear-all') {
+      const doomed = items.filter((i) => i.status === 'received' || i.status === 'cancelled');
+      if (!doomed.length) return;
+      if (!confirm('Delete ' + doomed.length + ' received item' + (doomed.length > 1 ? 's' : '') + ' for good? This cannot be undone.')) return;
+      items = items.filter((i) => i.status !== 'received' && i.status !== 'cancelled');
+      save(); render();
+      toast('Deleted ' + doomed.length + ' item' + (doomed.length > 1 ? 's' : ''));
+      return;
+    }
+
+    const it = items.find((i) => i.id === id);
+    if (!it) return;
+
+    if (action === 'receive') {
+      const prev = it.status;
+      it.status = 'received';
+      save(); render();
+      toast('Received: ' + it.title, () => { it.status = prev; save(); render(); });
+      return;
+    }
+    if (action === 'restore') {
+      it.status = 'ordered';
+      save(); render();
+      toast('Back on the runway');
+      return;
+    }
+    if (action === 'delete') {
+      const snapshot = items.slice();
+      items = items.filter((i) => i.id !== id);
+      save(); render();
+      toast('Deleted: ' + it.title, () => { items = snapshot; save(); render(); });
+    }
+  }
+
+  function closeDrawer() { document.getElementById('drawerHost').innerHTML = ''; editing = null; }
+
+  function toast(msg, undo) {
+    const host = document.getElementById('toastHost');
+    host.innerHTML = '<div class="toast">' + esc(msg) +
+      (undo ? '<button class="toast-undo" id="undoBtn">Undo</button>' : '') + '</div>';
+    if (undo) {
+      document.getElementById('undoBtn').onclick = () => { host.innerHTML = ''; undo(); };
+    }
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { host.innerHTML = ''; }, undo ? 6000 : 2200);
+  }
+
+  // ---------- events ----------
+  document.querySelectorAll('.tab').forEach((t) => t.onclick = () => { view = t.dataset.view; render(); });
+  document.getElementById('search').oninput = (e) => { query = e.target.value; render(); };
+  document.getElementById('addBtn').onclick = () => openDrawer(null);
+  document.getElementById('content').addEventListener('click', (e) => {
+    const act = e.target.closest('[data-action]');
+    if (act) { e.stopPropagation(); handleAction(act.dataset.action, act.dataset.id); return; }
+    const row = e.target.closest('[data-id]');
+    if (row) openDrawer(row.dataset.id);
+  });
+  document.getElementById('content').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const row = e.target.closest('[data-id]');
+    if (row) { e.preventDefault(); openDrawer(row.dataset.id); }
+  });
+  document.getElementById('vendorFilters').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-vendor]');
+    if (!chip) return;
+    vendorFilter = vendorFilter === chip.dataset.vendor ? null : chip.dataset.vendor;
+    render();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && editing) closeDrawer(); });
+
+  document.getElementById('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'runway-backup.json';
+    a.click();
+    toast('Backup downloaded');
+  };
+  document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+  document.getElementById('importFile').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        if (!Array.isArray(parsed)) throw new Error('bad shape');
+        items = parsed; save(); render(); toast('Backup restored');
+      } catch (_) { toast('That file is not a Runway backup'); }
+    };
+    r.readAsText(file);
+  };
+
+  load();
+})();
+</script>
