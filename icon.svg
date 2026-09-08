@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Runway app icon">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#182130"/>
+      <stop offset="1" stop-color="#0B0E14"/>
+    </linearGradient>
+    <clipPath id="tileClip">
+      <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228" fill="url(#tile)"/>
+
+  <g clip-path="url(#tileClip)">
+    <!-- shelf -->
+    <rect x="168" y="800" width="688" height="18" rx="9" fill="#2C3949"/>
+
+    <!-- spines, bottom aligned to the shelf -->
+    <g>
+      <rect x="216" y="452" width="112" height="348" rx="26" fill="#6FA8FF"/>
+      <rect x="240" y="486" width="64" height="16" rx="8" fill="#0B0E14" opacity="0.28"/>
+
+      <rect x="376" y="322" width="112" height="478" rx="26" fill="#35E0D0"/>
+      <rect x="400" y="356" width="64" height="16" rx="8" fill="#0B0E14" opacity="0.28"/>
+
+      <rect x="536" y="404" width="112" height="396" rx="26" fill="#FFB627"/>
+      <rect x="560" y="438" width="64" height="16" rx="8" fill="#0B0E14" opacity="0.28"/>
+
+      <rect x="696" y="228" width="112" height="572" rx="26" fill="#FF3D7F"/>
+      <rect x="720" y="262" width="64" height="16" rx="8" fill="#0B0E14" opacity="0.28"/>
+    </g>
+  </g>
+</svg>

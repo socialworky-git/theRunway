@@ -30,6 +30,7 @@
   }
 
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
 
   .app {
     background: var(--bg);
@@ -141,7 +142,7 @@
   /* ---------- item rows ---------- */
   .row {
     display: grid;
-    grid-template-columns: 4px 58px 1fr auto;
+    grid-template-columns: 4px 44px 58px 1fr auto;
     gap: 0 14px;
     align-items: center;
     border-bottom: 1px solid var(--line-soft);
@@ -292,10 +293,56 @@
     padding: 13px 20px; cursor: pointer; box-shadow: 0 6px 24px rgba(255, 61, 127, 0.28);
   }
 
+  /* ---------- thumbnails and lookup state ---------- */
+  .thumb {
+    position: relative; width: 44px; height: 44px; border-radius: 6px;
+    background: var(--surface-2); border: 1px solid var(--line-soft); overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-blank { width: 10px; height: 10px; border-radius: 3px; opacity: 0.55; }
+  .wish-thumb { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; margin-bottom: 10px; background: var(--surface-2); }
+  .wish-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .src-link { color: var(--cool); text-decoration: none; }
+  .src-link:hover { text-decoration: underline; }
+  .conf {
+    font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 1px 5px; border-radius: 3px; border: 1px solid var(--line); color: var(--dim);
+  }
+  .conf.high { color: var(--good); border-color: #234A31; }
+  .conf.medium { color: var(--warn); border-color: #4A3A16; }
+  .conf.low { color: var(--hot); border-color: #4A1F2E; }
+  .rowbtn.ai:hover { border-color: var(--warn); color: var(--warn); background: #33280F; }
+  .rowbtn.busy { animation: spin 0.9s linear infinite; border-color: var(--warn); color: var(--warn); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .row.busy { opacity: 0.7; }
+  .field-hint { font-size: 11.5px; color: var(--dim); margin-top: 5px; line-height: 1.5; }
+  .field-hint a { color: var(--cool); }
+  .field-hint p { margin: 0 0 10px; }
+  .field-hint strong { color: var(--text); font-weight: 600; }
+  .img-preview { margin-top: 8px; width: 96px; height: 96px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); display: block; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin: 4px 0 13px; cursor: pointer; }
+  .check input { width: auto; margin: 0; }
+  .parsed {
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start;
+    background: var(--bg); cursor: pointer;
+  }
+  .parsed input { width: auto; margin: 3px 0 0; }
+  .parsed .pt { font-weight: 500; font-size: 13px; }
+  .parsed .pm { font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+  .progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--warn); padding: 10px 0 0; }
+  code.inline {
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; display: block;
+    white-space: pre-wrap; word-break: break-all; color: var(--muted); margin-top: 6px;
+  }
+
   @media (max-width: 560px) {
     h1 { font-size: 29px; }
-    .row { grid-template-columns: 4px 46px 1fr; }
-    .right { grid-column: 3; justify-content: flex-start; margin-top: 6px; }
+    .row { grid-template-columns: 4px 40px 46px 1fr; }
+    .thumb { width: 40px; height: 40px; }
+    .right { grid-column: 4; justify-content: flex-start; margin-top: 6px; }
     .ledger { gap: 18px; }
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -322,9 +369,12 @@
         <button class="tab" role="tab" data-view="archive" aria-selected="false">Received</button>
       </div>
       <input class="search" id="search" type="search" placeholder="Search titles, vendors, order numbers">
+      <button class="btn" id="pasteBtn" title="Paste an order confirmation and pull the items out of it">Paste order</button>
+      <button class="btn" id="lookupAllBtn" title="Look up release dates and art for everything shown">Look up all</button>
     </div>
     <div id="installHint"></div>
     <div class="vendor-filters" id="vendorFilters"></div>
+    <div id="progressHost"></div>
 
     <div id="content"></div>
 
@@ -333,6 +383,7 @@
       <span id="storageNote">Checking storage</span>
       <button class="btn btn-ghost" id="exportBtn">Export backup</button>
       <button class="btn btn-ghost" id="importBtn">Restore backup</button>
+      <button class="btn btn-ghost" id="settingsBtn">Settings</button>
       <input type="file" id="importFile" accept="application/json" style="display:none">
     </div>
   </div>
@@ -362,6 +413,239 @@
   let query = '';
   let vendorFilter = null;
   let editing = null;
+
+  // ---------- settings ----------
+  // The OpenAI key lives in this browser only and is sent only to api.openai.com.
+  const SKEY = 'runway:settings';
+  const MODELS = [
+    ['gpt-5.6-terra', 'GPT-5.6 Terra (balanced, default)'],
+    ['gpt-5.6-luna', 'GPT-5.6 Luna (cheapest)'],
+    ['gpt-5.6-sol', 'GPT-5.6 Sol (strongest)']
+  ];
+  const settings = { apiKey: '', model: 'gpt-5.6-terra', autoLookup: true };
+  try { Object.assign(settings, JSON.parse(window.localStorage.getItem(SKEY) || '{}')); } catch (_) {}
+  function saveSettings() { try { window.localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (_) {} }
+
+  // ---------- AI lookups (OpenAI Responses API, called straight from the browser) ----------
+  const busy = new Set();
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const LOOKUP_SCHEMA = {
+    type: 'object', additionalProperties: false,
+    required: ['releaseDate', 'dateKind', 'confidence', 'sourceUrl', 'sourceTitle', 'note', 'imageUrl'],
+    properties: {
+      releaseDate: { type: ['string', 'null'], description: 'YYYY-MM-DD' },
+      dateKind: { type: 'string', enum: ['release', 'ship', 'estimate', 'unknown'] },
+      confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+      sourceUrl: { type: ['string', 'null'] },
+      sourceTitle: { type: ['string', 'null'] },
+      note: { type: ['string', 'null'] },
+      imageUrl: { type: ['string', 'null'] }
+    }
+  };
+  const ORDER_SCHEMA = {
+    type: 'object', additionalProperties: false,
+    required: ['vendor', 'orderNo', 'currency', 'items'],
+    properties: {
+      vendor: { type: ['string', 'null'] },
+      orderNo: { type: ['string', 'null'] },
+      currency: { type: ['string', 'null'] },
+      items: {
+        type: 'array',
+        items: {
+          type: 'object', additionalProperties: false,
+          required: ['title', 'price', 'quantity', 'expectedDate', 'dateNote', 'link'],
+          properties: {
+            title: { type: 'string' },
+            price: { type: ['number', 'null'] },
+            quantity: { type: 'integer' },
+            expectedDate: { type: ['string', 'null'] },
+            dateNote: { type: ['string', 'null'] },
+            link: { type: ['string', 'null'] }
+          }
+        }
+      }
+    }
+  };
+
+  const AI = {
+    ready() { return !!settings.apiKey; },
+    async call(body, schemaName, schema) {
+      const send = (withFormat) => {
+        const payload = Object.assign({ model: settings.model, store: false }, body);
+        if (withFormat) payload.text = { format: { type: 'json_schema', name: schemaName, strict: true, schema } };
+        return fetch('https://api.openai.com/v1/responses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + settings.apiKey },
+          body: JSON.stringify(payload)
+        });
+      };
+      let res;
+      try {
+        res = await send(true);
+        // Some model and tool combinations reject the schema format. The prompt
+        // asks for JSON anyway, so retry plain and parse what comes back.
+        if (res.status === 400) res = await send(false);
+      } catch (_) {
+        // A rejected key comes back without CORS headers, so the browser reports
+        // it as a network failure rather than a 401.
+        throw new Error('Could not reach OpenAI. Check the API key in Settings and your connection.');
+      }
+      if (!res.ok) {
+        let msg = 'OpenAI returned ' + res.status;
+        try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message; } catch (_) {}
+        if (res.status === 401) msg = 'OpenAI rejected the API key. Check it in Settings.';
+        if (res.status === 429) msg = 'OpenAI rate limit or out of credit. Try again shortly.';
+        throw new Error(msg);
+      }
+      const data = await res.json();
+      let text = typeof data.output_text === 'string' ? data.output_text : '';
+      if (!text && Array.isArray(data.output)) {
+        data.output.forEach((o) => {
+          if (o.type !== 'message') return;
+          (o.content || []).forEach((c) => { if (c.type === 'output_text') text += c.text; });
+        });
+      }
+      try { return JSON.parse(text); } catch (_) {}
+      const a = text.indexOf('{'), b = text.lastIndexOf('}');
+      if (a >= 0 && b > a) { try { return JSON.parse(text.slice(a, b + 1)); } catch (_) {} }
+      throw new Error('The model did not return usable JSON.');
+    },
+    lookup(it) {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const lines = [
+        'Find the best current release or ship date, and product art, for this item in a personal preorder tracker.',
+        '',
+        'Title: ' + it.title,
+        'Vendor: ' + (it.vendor || 'unknown'),
+        it.orderNo ? 'Order number: ' + it.orderNo : '',
+        it.dateNote ? 'Vendor note: ' + it.dateNote : '',
+        it.notes ? 'Owner notes: ' + it.notes : '',
+        it.link ? 'Link: ' + it.link : '',
+        'Today: ' + todayStr,
+        'Buyer is in the United States.',
+        '',
+        'Search the web, then reply with only JSON of this exact shape:',
+        '{"releaseDate": "YYYY-MM-DD or null", "dateKind": "release|ship|estimate|unknown", "confidence": "high|medium|low", "sourceUrl": "url or null", "sourceTitle": "page title or null", "note": "under 80 characters or null", "imageUrl": "direct https link to a jpg, png, or webp image, or null"}',
+        '',
+        'Rules:',
+        '- Match the exact edition and platform in the title. A store exclusive or import edition ships on that store\'s schedule, so prefer the vendor\'s own product page when the vendor is named.',
+        '- If the item has already released, still return its release date.',
+        '- If only a month, quarter, or year is known, use the first day of that window, set confidence to low, and say so in note.',
+        '- Never invent a date. Use null and confidence low when nothing reliable turns up.',
+        '- imageUrl must point straight at an image file that loads without login: box art, cover art, or the vendor\'s product photo. Never a page URL.'
+      ].filter((l) => l !== '');
+      return AI.call({
+        input: lines.join('\n'),
+        tools: [{ type: 'web_search', search_context_size: 'medium', user_location: { type: 'approximate', country: 'US' } }]
+      }, 'runway_lookup', LOOKUP_SCHEMA);
+    },
+    parseOrder(text) {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const prompt = [
+        'Extract the purchased or preordered products from this order confirmation, receipt, or product page text. Reply with only JSON of this exact shape:',
+        '{"vendor": "store name or null", "orderNo": "order number or null", "currency": "USD, CAD, or other ISO code, or null", "items": [{"title": "product name with edition and platform", "price": unit price number or null, "quantity": 1, "expectedDate": "YYYY-MM-DD or null", "dateNote": "short shipping or arrival note or null", "link": "product url or null"}]}',
+        '',
+        'Rules:',
+        '- One entry per distinct product. Ignore shipping, tax, discounts, gift wrap, totals, and marketing blocks.',
+        '- Price is the unit price before tax and shipping.',
+        '- Keep edition and platform in the title, such as "Switch 2" or "Collector\'s Edition".',
+        '- If the text is a single product page or link, return one item.',
+        '- Today is ' + todayStr + '. Only resolve relative dates when the text gives enough to do so; otherwise leave expectedDate null and put the phrase in dateNote.',
+        '',
+        'Text:',
+        text
+      ].join('\n');
+      return AI.call({ input: prompt }, 'runway_order', ORDER_SCHEMA);
+    }
+  };
+
+  function hostOf(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return 'source'; }
+  }
+  function fmtDate(s) {
+    const d = parseDate(s);
+    return d ? d.toLocaleDateString([], { month: 'short', day: 'numeric' }) : s;
+  }
+
+  function applyLookup(it, r) {
+    const before = { date: it.date, image: it.image || '' };
+    const okDate = !!(r.releaseDate && DATE_RE.test(r.releaseDate));
+    if (okDate && !it.dateLocked) it.date = r.releaseDate;
+    if (r.imageUrl && /^https:\/\//i.test(r.imageUrl)) it.image = r.imageUrl;
+    it.dateSource = r.sourceUrl || '';
+    it.dateSourceTitle = r.sourceTitle || '';
+    it.confidence = okDate ? (r.confidence || 'low') : 'low';
+    it.dateKind = r.dateKind || 'unknown';
+    it.aiNote = r.note || '';
+    it.checkedAt = new Date().toISOString();
+    return before;
+  }
+
+  async function lookupOne(id, opts) {
+    const quiet = opts && opts.quiet;
+    const it = items.find((i) => i.id === id);
+    if (!it || busy.has(id)) return;
+    if (!AI.ready()) { openSettings(); toast('Add your OpenAI API key first'); return; }
+    busy.add(id); render();
+    try {
+      const r = await AI.lookup(it);
+      const before = applyLookup(it, r);
+      busy.delete(id);
+      await save(); render();
+      if (!quiet) {
+        const changed = before.date !== it.date;
+        const gotArt = it.image && before.image !== it.image;
+        const msg = it.date
+          ? (changed ? 'Date set to ' + fmtDate(it.date) : 'Date confirmed ' + fmtDate(it.date))
+          : 'No reliable date found';
+        toast(msg + (gotArt ? ', art added' : ''),
+          (changed || gotArt) ? () => { it.date = before.date; it.image = before.image; save(); render(); } : null);
+      }
+    } catch (e) {
+      busy.delete(id); render();
+      if (!quiet) toast(e.message || 'Lookup failed');
+      throw e;
+    }
+  }
+
+  // Sequential so a long list does not slam the API. Undo restores everything.
+  let batch = null;
+  async function runBatch(list) {
+    if (batch) { batch.cancel = true; return; }
+    batch = { total: list.length, done: 0, cancel: false, snapshot: JSON.stringify(items) };
+    renderProgress();
+    let failed = 0;
+    for (const it of list) {
+      if (batch.cancel) break;
+      try { await lookupOne(it.id, { quiet: true }); }
+      catch (e) {
+        failed++;
+        if (/API key|credit/.test(String(e && e.message))) { batch.cancel = true; toast(e.message); }
+      }
+      batch.done++; renderProgress();
+    }
+    const snap = batch.snapshot, done = batch.done;
+    batch = null; renderProgress();
+    toast('Looked up ' + done + ' item' + (done !== 1 ? 's' : '') + (failed ? ', ' + failed + ' failed' : ''),
+      () => { items = JSON.parse(snap); save(); render(); });
+  }
+  function lookupAll() {
+    if (batch) { batch.cancel = true; return; }
+    if (!AI.ready()) { openSettings(); toast('Add your OpenAI API key first'); return; }
+    const list = (view === 'wishlist' ? items.filter((i) => i.type === 'wishlist') : items.filter(isOpen)).filter(matches);
+    if (!list.length) { toast('Nothing to look up'); return; }
+    if (!confirm('Look up ' + list.length + ' item' + (list.length > 1 ? 's' : '') + '? Each one is a web search on your OpenAI key.')) return;
+    runBatch(list);
+  }
+  function renderProgress() {
+    const host = document.getElementById('progressHost');
+    const btn = document.getElementById('lookupAllBtn');
+    if (!batch) { host.innerHTML = ''; if (btn) btn.textContent = 'Look up all'; return; }
+    if (btn) btn.textContent = 'Stop';
+    host.innerHTML = '<div class="progress">Looking up ' + Math.min(batch.done + 1, batch.total) + ' of ' + batch.total +
+      '<button class="btn btn-ghost" id="cancelBatch">Cancel</button></div>';
+    document.getElementById('cancelBatch').onclick = () => { batch.cancel = true; };
+  }
 
   // ---------- seed ----------
   function seed() {
@@ -561,16 +845,23 @@
     const sub = [
       it.vendor ? `<span class="vendor-tag" style="color:${color(it.vendor)}">${esc(it.vendor)}</span>` : '',
       it.orderNo ? esc(it.orderNo) : '',
-      it.dateNote ? esc(it.dateNote) : ''
+      it.dateNote ? esc(it.dateNote) : '',
+      it.link ? `<a class="src-link" href="${esc(it.link)}" target="_blank" rel="noopener">Link &#8599;</a>` : '',
+      it.dateSource ? `<a class="src-link" href="${esc(it.dateSource)}" target="_blank" rel="noopener" title="${esc(it.dateSourceTitle || '')}">${esc(hostOf(it.dateSource))} &#8599;</a>` : '',
+      it.confidence && it.date ? `<span class="conf ${esc(it.confidence)}" title="${esc(it.aiNote || '')}">${it.dateKind === 'ship' ? 'ships' : it.dateKind === 'estimate' ? 'est' : 'date'} &middot; ${esc(it.confidence)}</span>` : ''
     ].filter(Boolean).join('<span style="color:var(--line)">/</span>');
     const done = it.status === 'received' || it.status === 'cancelled';
+    const isBusy = busy.has(it.id);
+    const aiBtn = `<button class="rowbtn ai${isBusy ? ' busy' : ''}" data-action="lookup" data-id="${it.id}" title="Look up date and art" aria-label="Look up date and art for ${esc(it.title)}">${isBusy ? '&#9696;' : '&#10022;'}</button>`;
     const actions = done
       ? `<button class="rowbtn restore" data-action="restore" data-id="${it.id}" title="Put back on the runway" aria-label="Put ${esc(it.title)} back on the runway">&#8617;</button>
          <button class="rowbtn remove" data-action="delete" data-id="${it.id}" title="Delete permanently" aria-label="Delete ${esc(it.title)}">&#10005;</button>`
-      : `<button class="rowbtn" data-action="receive" data-id="${it.id}" title="Mark received" aria-label="Mark ${esc(it.title)} received">&#10003;</button>`;
+      : aiBtn + `<button class="rowbtn" data-action="receive" data-id="${it.id}" title="Mark received" aria-label="Mark ${esc(it.title)} received">&#10003;</button>`;
+    const thumb = `<div class="thumb"><span class="thumb-blank" style="background:${color(it.vendor || '?')}"></span>${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy">` : ''}</div>`;
     return `
-      <div class="row ${it.status === 'received' ? 'done' : ''}" data-id="${it.id}" tabindex="0" role="button">
+      <div class="row ${it.status === 'received' ? 'done' : ''}${isBusy ? ' busy' : ''}" data-id="${it.id}" tabindex="0" role="button">
         <div class="spine" style="background:${color(it.vendor || '?')}"></div>
+        ${thumb}
         <div class="datecell">${datecell}</div>
         <div>
           <div class="title">${esc(it.title)}</div>
@@ -640,7 +931,8 @@
       const when = d ? d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
                      : (it.dateNote || 'No date yet');
       return `
-      <div class="wish-card" data-id="${it.id}" tabindex="0" role="button" style="border-left-color:${color(it.vendor || '?')}">
+      <div class="wish-card${busy.has(it.id) ? ' busy' : ''}" data-id="${it.id}" tabindex="0" role="button" style="border-left-color:${color(it.vendor || '?')}">
+        ${it.image ? `<div class="wish-thumb"><img src="${esc(it.image)}" alt="" loading="lazy"></div>` : ''}
         <div class="wish-title">${esc(it.title)}</div>
         <div class="wish-meta">
           <span>${esc(it.vendor || 'No vendor yet')}</span>
@@ -650,6 +942,7 @@
         ${it.notes ? `<div class="wish-meta"><span>${esc(it.notes)}</span></div>` : ''}
         <div class="wish-actions">
           <button class="btn wish-move" data-action="move-to-runway" data-id="${it.id}">Move to runway</button>
+          <button class="btn wish-drop" data-action="lookup" data-id="${it.id}" title="Look up date and art" aria-label="Look up date and art for ${esc(it.title)}">${busy.has(it.id) ? '&#9696;' : '&#10022;'}</button>
           <button class="btn wish-drop" data-action="delete" data-id="${it.id}" title="Remove from wishlist" aria-label="Remove ${esc(it.title)} from wishlist">&#10005;</button>
         </div>
       </div>`;
@@ -679,6 +972,7 @@
     const el = document.getElementById('content');
     el.innerHTML = view === 'runway' ? renderRunway() : view === 'wishlist' ? renderWishlist() : renderArchive();
     document.getElementById('countNote').textContent = items.length + ' items tracked';
+    document.getElementById('lookupAllBtn').hidden = view === 'archive';
     renderInstallHint();
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.view === view));
   }
@@ -748,9 +1042,14 @@
           <div class="field"><label for="f-datenote">Date note</label><input id="f-datenote" value="${esc(it.dateNote)}" placeholder="Arrives Sep 18-23, ships separately, tracking number"></div>
           <div class="field"><label for="f-orderno">Order number</label><input id="f-orderno" value="${esc(it.orderNo)}" placeholder="#629859"></div>
           <div class="field"><label for="f-link">Link</label><input id="f-link" value="${esc(it.link)}" placeholder="https://"></div>
+          <div class="field"><label for="f-image">Image URL</label><input id="f-image" value="${esc(it.image || '')}" placeholder="Filled in by Look up, or paste your own">
+            <img class="img-preview" id="imgPreview" alt=""${it.image ? ` src="${esc(it.image)}"` : ' hidden'}></div>
+          <label class="check"><input type="checkbox" id="f-datelock"${it.dateLocked ? ' checked' : ''}> Keep my date. Look ups will not change it.</label>
+          <div class="field-hint" id="sourceHint"${it.dateSource ? '' : ' hidden'}>Date from <a id="sourceLink" href="${esc(it.dateSource || '')}" target="_blank" rel="noopener">${esc(it.dateSourceTitle || (it.dateSource ? hostOf(it.dateSource) : ''))}</a><span id="sourceNote">${it.aiNote ? ' &middot; ' + esc(it.aiNote) : ''}</span></div>
           <div class="field"><label for="f-notes">Notes</label><textarea id="f-notes" placeholder="Exclusive edition, gift for someone, price to beat">${esc(it.notes)}</textarea></div>
           <div class="drawer-actions">
             <button class="btn btn-primary" id="saveBtn">${id ? 'Save changes' : 'Add item'}</button>
+            <button class="btn" id="lookupBtn" title="Search the web for the release date and art">&#10022; Look up</button>
             <button class="btn" id="cancelBtn">Cancel</button>
             ${id ? '<button class="btn btn-ghost danger" id="deleteBtn">Delete</button>' : ''}
           </div>
@@ -771,6 +1070,49 @@
 
     document.getElementById('saveBtn').onclick = commit;
     document.getElementById('cancelBtn').onclick = closeDrawer;
+
+    const imgInput = document.getElementById('f-image');
+    const syncPreview = () => {
+      const p = document.getElementById('imgPreview');
+      const u = imgInput.value.trim();
+      p.hidden = !u; if (u) p.src = u;
+    };
+    imgInput.onchange = syncPreview;
+    document.getElementById('imgPreview').onerror = function () { this.hidden = true; };
+
+    document.getElementById('lookupBtn').onclick = async () => {
+      if (!AI.ready()) { toast('Add your OpenAI API key in Settings first'); return; }
+      const v = (fid) => document.getElementById(fid).value.trim();
+      if (!v('f-title')) { toast('Give it a title first'); document.getElementById('f-title').focus(); return; }
+      const btn = document.getElementById('lookupBtn');
+      btn.disabled = true; btn.textContent = 'Looking up';
+      try {
+        const r = await AI.lookup({ title: v('f-title'), vendor: v('f-vendor'), orderNo: v('f-orderno'),
+          dateNote: v('f-datenote'), notes: v('f-notes'), link: v('f-link') });
+        if (!editing || !document.getElementById('f-title')) return;
+        const okDate = !!(r.releaseDate && DATE_RE.test(r.releaseDate));
+        if (okDate && !document.getElementById('f-datelock').checked) document.getElementById('f-date').value = r.releaseDate;
+        if (r.imageUrl && /^https:\/\//i.test(r.imageUrl)) { imgInput.value = r.imageUrl; syncPreview(); }
+        if (r.note && !v('f-datenote')) document.getElementById('f-datenote').value = r.note;
+        Object.assign(editing, { dateSource: r.sourceUrl || '', dateSourceTitle: r.sourceTitle || '',
+          confidence: okDate ? (r.confidence || 'low') : 'low', dateKind: r.dateKind || 'unknown',
+          aiNote: r.note || '', checkedAt: new Date().toISOString() });
+        const hint = document.getElementById('sourceHint');
+        if (editing.dateSource) {
+          hint.hidden = false;
+          document.getElementById('sourceLink').href = editing.dateSource;
+          document.getElementById('sourceLink').textContent = editing.dateSourceTitle || hostOf(editing.dateSource);
+          document.getElementById('sourceNote').textContent = editing.aiNote ? ' · ' + editing.aiNote : '';
+        }
+        toast(okDate ? 'Found ' + fmtDate(r.releaseDate) + ' (' + (r.confidence || 'low') + ' confidence)' : 'No reliable date found');
+      } catch (e) {
+        toast(e.message || 'Lookup failed');
+      } finally {
+        const b = document.getElementById('lookupBtn');
+        if (b) { b.disabled = false; b.innerHTML = '&#10022; Look up'; }
+      }
+    };
+
     const del = document.getElementById('deleteBtn');
     if (del) del.onclick = () => {
       if (confirm('Delete "' + editing.title + '"? This cannot be undone.')) {
@@ -785,7 +1127,8 @@
     const v = (id) => document.getElementById(id).value.trim();
     const title = v('f-title');
     if (!title) { toast('Give it a title first'); document.getElementById('f-title').focus(); return; }
-    const rec = {
+    // Start from the record being edited so lookup metadata survives a save.
+    const rec = Object.assign({}, editing, {
       id: editing.id || 'i' + Math.random().toString(36).slice(2, 9),
       title,
       vendor: v('f-vendor'),
@@ -797,12 +1140,178 @@
       orderNo: v('f-orderno'),
       status: v('f-type') === 'wishlist' ? 'ordered' : v('f-status'),
       link: v('f-link'),
+      image: v('f-image'),
+      dateLocked: document.getElementById('f-datelock').checked,
       notes: v('f-notes')
-    };
+    });
     const idx = items.findIndex((i) => i.id === rec.id);
     if (idx >= 0) items[idx] = rec; else items.push(rec);
     save(); closeDrawer(); render();
     toast(idx >= 0 ? 'Saved' : 'Added to ' + (rec.type === 'wishlist' ? 'wishlist' : 'runway'));
+    if (idx < 0 && settings.autoLookup && AI.ready() && (!rec.date || !rec.image)) {
+      lookupOne(rec.id).catch(() => {});
+    }
+  }
+
+  // ---------- paste an order ----------
+  function openPaste(prefill) {
+    editing = { id: null, paste: true };
+    let parsed = null;
+    document.getElementById('drawerHost').innerHTML = `
+      <div class="scrim" id="scrim">
+        <div class="drawer" role="dialog" aria-modal="true" aria-label="Paste an order">
+          <h2>Paste an order</h2>
+          <div class="field"><label for="p-text">Order email, receipt, or product page</label>
+            <textarea id="p-text" style="min-height:150px" placeholder="Select all in the confirmation email, copy, and paste it here. A product link on its own works too.">${esc(prefill || '')}</textarea>
+            <div class="field-hint">Runway pulls out each product, price, order number, and shipping estimate. You confirm before anything is added.</div>
+          </div>
+          <div id="p-results"></div>
+          <div class="drawer-actions">
+            <button class="btn btn-primary" id="p-parse">Find items</button>
+            <button class="btn" id="p-clip" title="Read the clipboard into the box">Paste from clipboard</button>
+            <button class="btn" id="cancelBtn">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <datalist id="vendorList">${[...new Set(items.map((i) => i.vendor).filter(Boolean))].map((v) => `<option value="${esc(v)}">`).join('')}</datalist>`;
+
+    document.getElementById('cancelBtn').onclick = closeDrawer;
+    document.getElementById('scrim').onclick = (e) => { if (e.target.id === 'scrim') closeDrawer(); };
+    document.getElementById('p-text').focus();
+    document.getElementById('p-clip').onclick = async () => {
+      try {
+        const t = await navigator.clipboard.readText();
+        if (!t) { toast('Clipboard is empty'); return; }
+        document.getElementById('p-text').value = t;
+        runParse();
+      } catch (_) { toast('Could not read the clipboard. Paste into the box instead.'); }
+    };
+    document.getElementById('p-parse').onclick = runParse;
+
+    async function runParse() {
+      const text = document.getElementById('p-text').value.trim();
+      if (!text) { toast('Paste something first'); return; }
+      if (!AI.ready()) { toast('Add your OpenAI API key in Settings first'); return; }
+      const btn = document.getElementById('p-parse');
+      btn.disabled = true; btn.textContent = 'Reading';
+      try {
+        const r = await AI.parseOrder(text);
+        if (!document.getElementById('p-results')) return;
+        if (!r || !Array.isArray(r.items) || !r.items.length) { toast('No products found in that text'); return; }
+        parsed = r; renderParsed();
+      } catch (e) {
+        toast(e.message || 'Could not read that');
+      } finally {
+        const b = document.getElementById('p-parse');
+        if (b) { b.disabled = false; b.textContent = 'Find items'; }
+      }
+    }
+
+    function renderParsed() {
+      const cur = parsed.currency === 'CAD' ? 'CAD' : 'USD';
+      const n = parsed.items.length;
+      document.getElementById('p-results').innerHTML = `
+        <div class="field"><label>Found ${n} item${n > 1 ? 's' : ''}${parsed.vendor ? ' from ' + esc(parsed.vendor) : ''}</label>
+          ${parsed.items.map((p, i) => `
+            <label class="parsed"><input type="checkbox" data-i="${i}" checked>
+              <div><div class="pt">${esc(p.title)}</div>
+              <div class="pm">${[p.price != null ? money(p.price, cur) : '', p.quantity > 1 ? 'x' + p.quantity : '', p.expectedDate ? fmtDate(p.expectedDate) : (p.dateNote || '')].filter(Boolean).map(esc).join(' &middot; ')}</div></div>
+            </label>`).join('')}
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="p-vendor">Vendor</label><input id="p-vendor" value="${esc(parsed.vendor || '')}" list="vendorList"></div>
+          <div class="field"><label for="p-orderno">Order number</label><input id="p-orderno" value="${esc(parsed.orderNo || '')}"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="p-kind">Add to</label><select id="p-kind">
+            <option value="preorder">Runway</option><option value="wishlist">Wishlist</option></select></div>
+          <div class="field"><label for="p-currency">Currency</label><select id="p-currency">
+            <option value="USD"${cur === 'USD' ? ' selected' : ''}>USD</option><option value="CAD"${cur === 'CAD' ? ' selected' : ''}>CAD</option></select></div>
+        </div>
+        <label class="check"><input type="checkbox" id="p-auto"${settings.autoLookup ? ' checked' : ''}> Look up dates and art after adding</label>
+        <div class="drawer-actions"><button class="btn btn-primary" id="p-add">Add items</button></div>`;
+      document.getElementById('p-add').onclick = addParsed;
+    }
+
+    function addParsed() {
+      const picked = [...document.querySelectorAll('#p-results input[data-i]')]
+        .filter((c) => c.checked).map((c) => parsed.items[Number(c.dataset.i)]);
+      if (!picked.length) { toast('Nothing selected'); return; }
+      const vendor = document.getElementById('p-vendor').value.trim();
+      const orderNo = document.getElementById('p-orderno').value.trim();
+      const kind = document.getElementById('p-kind').value;
+      const currency = document.getElementById('p-currency').value;
+      const auto = document.getElementById('p-auto').checked;
+      const added = picked.map((p) => {
+        const qty = p.quantity > 1 ? p.quantity : 1;
+        return {
+          id: 'i' + Math.random().toString(36).slice(2, 9),
+          title: qty > 1 ? p.title + ' (x' + qty + ')' : p.title,
+          vendor, type: kind,
+          price: p.price == null ? null : Number(p.price) * qty,
+          currency,
+          date: p.expectedDate && DATE_RE.test(p.expectedDate) ? p.expectedDate : '',
+          dateNote: p.dateNote || '', orderNo, status: 'ordered',
+          link: p.link || '', image: '', notes: ''
+        };
+      });
+      items = items.concat(added);
+      save(); closeDrawer();
+      view = kind === 'wishlist' ? 'wishlist' : 'runway';
+      render();
+      toast('Added ' + added.length + ' item' + (added.length > 1 ? 's' : ''));
+      if (auto && AI.ready()) runBatch(added);
+    }
+  }
+
+  // ---------- settings drawer ----------
+  function openSettings() {
+    editing = { id: null, settings: true };
+    const base = location.origin + location.pathname;
+    const bookmarklet = "javascript:(function(){var s=String(window.getSelection()||'');location.href='" + base +
+      "?add='+encodeURIComponent(document.title+'\\n'+location.href+(s?'\\n\\n'+s:''))})()";
+    document.getElementById('drawerHost').innerHTML = `
+      <div class="scrim" id="scrim">
+        <div class="drawer" role="dialog" aria-modal="true" aria-label="Settings">
+          <h2>Settings</h2>
+          <div class="field"><label for="s-key">OpenAI API key</label>
+            <input id="s-key" type="password" value="${esc(settings.apiKey)}" placeholder="sk-..." autocomplete="off" spellcheck="false">
+            <div class="field-hint">Stays in this browser only and is sent only to api.openai.com. Create one at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. The Dock app and Safari keep separate copies, so enter it in each one you use.</div>
+          </div>
+          <div class="field"><label for="s-model">Model</label>
+            <select id="s-model">${MODELS.map(([id, label]) => `<option value="${id}"${settings.model === id ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>
+            <div class="field-hint">Each look up is one web search plus a short reply, usually a cent or two.</div>
+          </div>
+          <label class="check"><input type="checkbox" id="s-auto"${settings.autoLookup ? ' checked' : ''}> Look up date and art automatically when I add an item</label>
+
+          <h2 style="margin-top:26px">Quick add</h2>
+          <div class="field-hint" style="margin-top:-8px">
+            <p><strong>From Mail on Mac or iPhone:</strong> open the confirmation, select all, copy. In Runway tap Paste order, then Paste from clipboard.</p>
+            <p><strong>From Safari on the Mac:</strong> drag this link to your bookmarks bar. On a product page or a web email, click it to send the page into Runway.<br>
+              <a href="${esc(bookmarklet)}" class="src-link" id="bmLink">&#10022; Add to Runway</a></p>
+            <p><strong>From the iPhone share sheet:</strong> make a Shortcut with two actions, URL Encode the shared text, then Open URL with:<code class="inline">${esc(base)}?add=[Encoded Text]</code></p>
+            <p>Links open in Safari's copy of Runway, which keeps its own data. For the Dock or Home Screen app, the clipboard route is the one to use.</p>
+          </div>
+          <div class="drawer-actions">
+            <button class="btn btn-primary" id="s-save">Save</button>
+            <button class="btn" id="cancelBtn">Cancel</button>
+            ${settings.apiKey ? '<button class="btn btn-ghost danger" id="s-clear">Remove key</button>' : ''}
+          </div>
+        </div>
+      </div>`;
+    document.getElementById('s-key').focus();
+    document.getElementById('cancelBtn').onclick = closeDrawer;
+    document.getElementById('scrim').onclick = (e) => { if (e.target.id === 'scrim') closeDrawer(); };
+    document.getElementById('bmLink').onclick = (e) => { e.preventDefault(); toast('Drag this link to your bookmarks bar'); };
+    document.getElementById('s-save').onclick = () => {
+      settings.apiKey = document.getElementById('s-key').value.trim();
+      settings.model = document.getElementById('s-model').value;
+      settings.autoLookup = document.getElementById('s-auto').checked;
+      saveSettings(); closeDrawer();
+      toast(settings.apiKey ? 'Settings saved' : 'Saved. Add a key to turn on look ups.');
+    };
+    const clr = document.getElementById('s-clear');
+    if (clr) clr.onclick = () => { settings.apiKey = ''; saveSettings(); closeDrawer(); toast('API key removed'); };
   }
 
   function handleAction(action, id) {
@@ -818,6 +1327,8 @@
 
     const it = items.find((i) => i.id === id);
     if (!it) return;
+
+    if (action === 'lookup') { lookupOne(id).catch(() => {}); return; }
 
     if (action === 'move-to-runway') {
       it.type = 'preorder';
@@ -868,7 +1379,18 @@
   document.querySelectorAll('.tab').forEach((t) => t.onclick = () => { view = t.dataset.view; render(); });
   document.getElementById('search').oninput = (e) => { query = e.target.value; render(); };
   document.getElementById('addBtn').onclick = () => openDrawer(null);
+  document.getElementById('pasteBtn').onclick = () => openPaste('');
+  document.getElementById('settingsBtn').onclick = openSettings;
+  document.getElementById('lookupAllBtn').onclick = lookupAll;
+  // A thumbnail that fails to load falls back to the vendor swatch behind it.
+  document.getElementById('content').addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG') return;
+    const wrap = img.closest('.wish-thumb');
+    if (wrap) wrap.remove(); else img.remove();
+  }, true);
   document.getElementById('content').addEventListener('click', (e) => {
+    if (e.target.closest('a')) { e.stopPropagation(); return; }
     const act = e.target.closest('[data-action]');
     if (act) { e.stopPropagation(); handleAction(act.dataset.action, act.dataset.id); return; }
     const row = e.target.closest('[data-id]');
@@ -910,7 +1432,15 @@
     r.readAsText(file);
   };
 
-  load();
+  load().then(() => {
+    // ?add=<text> lets a bookmarklet or iOS Shortcut hand an order straight to the paste box.
+    const params = new URLSearchParams(location.search);
+    const handoff = params.get('add') || params.get('text') || params.get('url');
+    if (handoff) {
+      history.replaceState(null, '', location.pathname);
+      openPaste(handoff);
+    }
+  });
 })();
 </script>
 
